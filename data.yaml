@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 9
+names: ['Auraquia doll', 'Christer100', 'Summon monster', 'dogmember', 'dopel', 'halpas doll', 'member', 'reddopel', 'water dragon doll']
+
+roboflow:
+  workspace: linege-img
+  project: linege
+  version: 3
+  license: MIT
+  url: https://universe.roboflow.com/linege-img/linege/dataset/3
