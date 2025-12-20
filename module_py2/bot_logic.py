@@ -16,8 +16,29 @@ class LineageAutoHunter:
         self.saver = utils.ImageSaver()
         
         self.target_hwnd = None
-        
-        
+
+    def get_lineage_windows(self):
+        """[수정됨] 실행 중인 모든 'Lineage' 윈도우를 조건 없이 다 가져오기"""
+        found_windows = []
+        try:
+            # 1. 'Lineage'가 제목에 포함된 모든 창을 찾습니다.
+            all_windows = gw.getWindowsWithTitle('Lineage')
+
+            print(f"🔍 검색된 전체 윈도우 개수: {len(all_windows)}")  # 디버깅용 로그
+
+            for win in all_windows:
+                # 2. 봇 프로그램 자체(Auto Bot)만 제외하고 다 추가합니다.
+                if "Auto Bot" in win.title:
+                    continue
+
+                # [수정] visible 체크나 크기 체크를 제거했습니다.
+                # (최소화된 창도 목록에 뜨게 하기 위함)
+                found_windows.append(win)
+
+        except Exception as e:
+            print(f"❌ 윈도우 검색 실패: {e}")
+
+        return found_windows
     def load_model(self):
         try:
             self.model = YOLO(config.MODEL_PATH)
@@ -129,15 +150,15 @@ class LineageAutoHunter:
                 if name in config.TARGET_CLASS and conf >= config.CONF_THRESHOLD:
                     target_found = True
                     
-        attack_triggered = False
+        is_triggered = False
         
         if target_found and (current_time - self.last_attack_time >= config.ATTACK_COOLDOWN):
             self.activate_lineage() 
             self.arduino.send_f7()
             self.last_attack_time = current_time
-            attack_triggered = True
+            is_triggered = True
             
-        return frame, attack_triggered
+        return frame, is_triggered
     
     def activate_lineage(self):
         """[수정] 저장된 타겟 핸들이 있으면 그것을, 없으면 검색해서 활성화"""

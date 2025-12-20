@@ -152,6 +152,7 @@ class ImageSaver:
         :param plotted_frame: 박스 그려진 결과물
         :return: 저장 성공 여부 (True/False)
         """
+
         current_time = time.time()
         
         # 쿨타임 체크
