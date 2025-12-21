@@ -73,43 +73,44 @@ class LineageBotGUI:
         self.gui_builder.init_main_layout()
 
     def refresh_window_buttons(self):
-        """윈도우 목록 및 탭 UI 새로고침 (메인 창은 보조 탭에서 제외)"""
+        """윈도우 목록 갱신 (가로 배치 Grid 적용)"""
 
         if not hasattr(self, 'scrollable_frame') or self.scrollable_frame is None:
             return
 
-        # 1. 탭 이벤트 잠시 끄기
+        # 1. 탭 이벤트 잠시 끄기 & 기존 위젯 청소
         try:
             self.notebook.unbind("<<NotebookTabChanged>>")
         except:
             pass
 
-        # 2. 초기화
+        # 스크롤 프레임 내부 비우기 (중요)
+        for widget in self.scrollable_frame.winfo_children():
+            widget.destroy()
+
+        # 탭 초기화
         self.tab_to_hwnd = {}
         for tab in self.notebook.tabs():
             self.notebook.forget(tab)
 
-        # 메인 탭(모니터링) 생성
+        # 메인 탭(모니터링) 다시 생성
         main_tab = tk.Frame(self.notebook, bg="#f0f0f0")
         self.notebook.add(main_tab, text=" 모니터링 ")
         self._build_main_tab(main_tab)
 
-        # 3. 윈도우 목록 가져오기
+        # 2. 윈도우 목록 가져오기
         try:
             windows = self.hunter.get_lineage_windows()
         except AttributeError:
             windows = []
         self.windows = windows
-
-        # [중요] 윈도우 맵 갱신
         self.window_map = {win._hWnd: win for win in windows}
 
-        # 4. 목록 채우기
+        # 3. 목록 채우기 (Grid 배치)
         if not windows:
-            tk.Label(self.scrollable_frame, text="리니지 창을 찾을 수 없습니다.",
-                     font=self.font_std, bg="white").pack(pady=10)
+            tk.Label(self.scrollable_frame, text="리니지 창 없음", font=self.font_std, bg="white").pack(pady=10)
         else:
-            # 메인 윈도우 정렬
+            # 메인 윈도우를 리스트 맨 앞으로
             current_selection = None
             if self.main_window_obj:
                 current_selection = self.main_window_obj._hWnd
@@ -118,7 +119,12 @@ class LineageBotGUI:
                         self.windows.insert(0, self.windows.pop(i))
                         break
 
-            # 좌표 변수 로드
+            # ========================================================
+            # [수정됨] 가로 배치 설정 (한 줄에 2개씩)
+            # ========================================================
+            ITEMS_PER_ROW = 2  # 한 줄에 몇 개씩 넣을지 설정 (2개 추천)
+
+            # 메인/보조 창 이동용 좌표
             main_w = getattr(config, 'MAIN_WINDOW_WIDTH', 1280)
             sub_x = config.START_X + main_w
             sub_y = config.START_Y
@@ -129,38 +135,52 @@ class LineageBotGUI:
                 hwnd = win._hWnd
                 is_main = (self.main_window_obj and hwnd == self.main_window_obj._hWnd)
 
-                # --- [1] 좌측 리스트 생성 (여기는 메인도 보여야 함) ---
-                row_frame = tk.Frame(self.scrollable_frame, bg="white" if not is_main else "#e3f2fd")
-                row_frame.pack(fill="x", pady=1)
+                # Grid 위치 계산 (행, 열)
+                row_idx = i // ITEMS_PER_ROW
+                col_idx = i % ITEMS_PER_ROW
 
-                btn_text = f"[{i + 1}] {win.title}"
+                # 각 클라이언트를 담을 작은 박스 (Cell)
+                cell_frame = tk.Frame(self.scrollable_frame, bd=1, relief="solid",
+                                      bg="white" if not is_main else "#e3f2fd")  # 메인은 색 다르게
+
+                # grid로 배치 (sticky="ew"로 가로 꽉 채움)
+                cell_frame.grid(row=row_idx, column=col_idx, padx=2, pady=2, sticky="nsew")
+
+                # 버튼 텍스트 구성
+                # 너무 길면 잘리니까 앞에서 8글자만 보여주거나 조절
+                title_short = win.title if len(win.title) < 10 else win.title[:8] + ".."
+                btn_text = f"[{i + 1}] {title_short}"
                 if is_main: btn_text = f"★ {btn_text}"
 
                 bg_color = "#2196F3" if is_main else "#f0f0f0"
                 fg_color = "white" if is_main else "black"
 
-                # 이름 버튼 (메인 설정)
-                btn = tk.Button(row_frame, text=btn_text, font=self.font_std,
-                                bg=bg_color, fg=fg_color, anchor="w",
+                # [1] 이름 버튼 (메인 설정 기능)
+                btn = tk.Button(cell_frame, text=btn_text, font=("맑은 고딕", 8),
+                                bg=bg_color, fg=fg_color, width=12,  # 너비 고정
                                 command=lambda h=hwnd: self.set_main_window(h))
-                btn.pack(side="left", fill="x", expand=True, padx=2)
+                btn.pack(side="left", fill="both", expand=True, padx=1)
 
-                # Show 버튼 (보조창 위치로)
-                show_btn = tk.Button(row_frame, text="Show", font=("Arial", 8),
+                # [2] Show 버튼 (보조창 띄우기)
+                show_btn = tk.Button(cell_frame, text="Show", font=("Arial", 7), bg="lightgray",
                                      command=lambda h=hwnd: utils.move_and_show_window(h, sub_x, sub_y, sub_w, sub_h))
-                show_btn.pack(side="right", padx=2)
+                show_btn.pack(side="right", fill="y", padx=1)
 
-                # --- [2] 우측 보조 탭 생성 (★ 메인은 건너뜀) ---
+                # --- 우측 탭 생성 (메인은 제외) ---
                 if not is_main:
-                    tab_title = f" {win.title[:8]}.. "
-
+                    tab_title = f" {title_short} "
                     aux_tab = tk.Frame(self.notebook, bg="#f0f0f0")
                     self.notebook.add(aux_tab, text=tab_title)
                     self.tab_to_hwnd[str(aux_tab)] = hwnd
                     self._build_aux_tab(aux_tab, i + 1, win)
 
+            # Grid 컬럼 비율 조정 (꽉 차게)
+            for col in range(ITEMS_PER_ROW):
+                self.scrollable_frame.grid_columnconfigure(col, weight=1)
+
         self.update_list_style()
         self.notebook.bind("<<NotebookTabChanged>>", self.on_tab_changed)
+
     def _build_main_tab(self, parent):
         self.gui_builder.build_main_tab_ui(parent)
 
@@ -434,34 +454,49 @@ class LineageBotGUI:
         except:
             pass
 
+    # main.py 내부의 메서드 수정
+
     # ------------------------------------------------------------------
-    # [NEW] 스케줄러 & 전체 실행 로직
+    # [NEW] 스케줄러 & 전체 실행 로직 (수정됨)
     # ------------------------------------------------------------------
     def schedule_loop(self):
-        """백그라운드에서 매분 시간을 체크"""
+        """백그라운드에서 매분 시간을 체크하고 설정된 루틴을 실행"""
         self.log("🕒 스케줄러가 시작되었습니다.")
         last_run_time = ""
 
         while True:
-            now_str = time.strftime("%H:%M")  # "09:10"
+            now_str = time.strftime("%H:%M")  # 예: "09:10"
 
-            if now_str in config.SCHEDULE_TIMES and now_str != last_run_time:
-                self.log(f"⏰ [알림] 예약된 시간({now_str})입니다. 전체 루틴을 시작합니다.")
-                last_run_time = now_str
+            # 1. 1분이 지났는지 먼저 체크 (중복 실행 방지)
+            if now_str != last_run_time:
 
-                # 루틴 수행 (오래 걸리므로 여기서 바로 호출)
-                self.execute_scheduled_job()
+                # 2. config.SCHEDULE_LIST를 순회하며 현재 시간과 맞는 게 있는지 확인
+                target_routine = None
+                for item in config.SCHEDULE_LIST:
+                    if item["time"] == now_str:
+                        target_routine = item["routine"]
+                        break  # 찾았으면 루프 탈출
+
+                # 3. 맞는 시간이 있으면 실행
+                if target_routine:
+                    self.log(f"⏰ [알림] 예약된 시간({now_str})입니다. '{target_routine}' 루틴을 시작합니다.")
+                    last_run_time = now_str  # 실행 시간 기록
+
+                    # 해당 루틴 이름으로 실행
+                    self.execute_scheduled_job(target_routine)
 
             time.sleep(1)
 
-    def execute_scheduled_job(self):
+    def execute_scheduled_job(self, routine_name):
         """메인창 -> 보조창 순서대로 루틴 실행"""
+        # [수정] 인자로 routine_name을 받아서 그 루틴을 실행함
 
         # 1. 사냥 일시정지 (run_loop가 멈춤)
         self.is_routine_processing = True
         self.log("⚠️ 전체 루틴 수행을 위해 사냥을 잠시 멈춥니다.")
 
-        target_routine = config.SCHEDULE_ROUTINE_NAME
+        # [변경] config에서 읽는 게 아니라 매개변수로 받은 이름을 사용
+        target_routine = routine_name
 
         # 2. 실행 대상 수집 (메인 + 보조창들)
         targets = []

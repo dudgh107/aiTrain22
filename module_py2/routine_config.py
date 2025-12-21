@@ -34,6 +34,9 @@ ROUTINES = {
             "y": 563,
             "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
         },
+        {"type": "wait", "value": 1.5},
+        {"type": "key", "value": "ESC"},
+        {"type": "wait", "value": 1.5},
         {"type": "key", "value": "ESC"}
     ],
     "OPEN_MAIL2": [

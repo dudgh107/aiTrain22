@@ -98,13 +98,13 @@ class LineageGUIBuilder:
 
         # 3. [클라이언트 관리] (스크롤바 포함)
         client_group = tk.LabelFrame(parent, text="[ 클라이언트 관리 ]", font=self.master.font_title)
-        client_group.pack(side="top", fill="both", expand=True, padx=5, pady=5)
+        client_group.pack(side="top", fill="x", expand=False, padx=5, pady=5)
 
         self.master.btn_refresh = tk.Button(client_group, text="🔄 목록 새로고침", command=self.master.refresh_window_buttons)
         self.master.btn_refresh.pack(side="top", fill="x", padx=5, pady=2)
 
         # 스크롤바 + 캔버스로 리스트 영역 만들기
-        list_canvas = tk.Canvas(client_group, bg="white", height=150)
+        list_canvas = tk.Canvas(client_group, bg="white", height=50)
         scrollbar = tk.Scrollbar(client_group, orient="vertical", command=list_canvas.yview)
 
         # 버튼들이 들어갈 진짜 프레임
