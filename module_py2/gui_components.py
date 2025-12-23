@@ -76,7 +76,11 @@ class LineageGUIBuilder:
         self.master.btn_stop.pack(fill="x", pady=2)
 
         self.master.btn_test = tk.Button(btn_area, text="F7 테스트", bg="orange", fg="white",
-                                         font=("맑은 고딕", 8), command=self.master.manual_f7)
+                                         font=self.master.font_std, command=self.master.manual_f7)
+        self.master.btn_test.pack(fill="x", pady=2)
+
+        self.master.btn_test = tk.Button(btn_area, text="루틴 테스트", bg="orange", fg="white",
+                                         font=self.master.font_std, command=self.master.test_routine)
         self.master.btn_test.pack(fill="x", pady=2)
 
         # 구분선
@@ -104,7 +108,7 @@ class LineageGUIBuilder:
         self.master.btn_refresh.pack(side="top", fill="x", padx=5, pady=2)
 
         # 스크롤바 + 캔버스로 리스트 영역 만들기
-        list_canvas = tk.Canvas(client_group, bg="white", height=50)
+        list_canvas = tk.Canvas(client_group, bg="white", height=100)
         scrollbar = tk.Scrollbar(client_group, orient="vertical", command=list_canvas.yview)
 
         # 버튼들이 들어갈 진짜 프레임
@@ -125,8 +129,8 @@ class LineageGUIBuilder:
 
         # 4. 로그
         log_frame = tk.LabelFrame(parent, text="[ 메인 시스템 로그 ]", font=self.master.font_title)
-        log_frame.pack(side="top", fill="x", padx=5, pady=5)
-        self.master.main_log_widget = scrolledtext.ScrolledText(log_frame, height=5, font=("Consolas", 9))
+        log_frame.pack(side="top", fill="both", padx=5, pady=5)
+        self.master.main_log_widget = scrolledtext.ScrolledText(log_frame, height=50, font=("Consolas", 9))
         self.master.main_log_widget.pack(fill="both", expand=True)
 
     def build_aux_tab_ui(self, parent, idx, win_obj):
@@ -141,6 +145,20 @@ class LineageGUIBuilder:
                              font=self.master.font_std,
                              command=lambda: self.master.routine_manager.start_routine(win_obj, "OPEN_MAIL"))
         btn_mail.pack(side="left", padx=5, pady=5)
+
+        # "상아탑" 버튼
+        btn_mail = tk.Button(ctrl_frame, text="📩 상아탑 루틴 실행", bg="#17a2b8", fg="white",
+                             font=self.master.font_std,
+                             command=lambda: self.master.routine_manager.start_routine(win_obj, "SANG_A_TOP"))
+        btn_mail.pack(side="left", padx=5, pady=5)
+
+        # "용의계곡" 버튼
+        btn_mail = tk.Button(ctrl_frame, text="📩 main tell", bg="#17a2b8", fg="white",
+                             font=self.master.font_std,
+                             command=lambda: self.master.routine_manager.start_routine(win_obj, "MAIN_TELL"))
+        btn_mail.pack(side="left", padx=5, pady=5)
+
+
 
         # 2. 하단: 로그 영역
         log_frame = tk.LabelFrame(parent, text=f"[ 클라이언트 {idx} 로그 ]")

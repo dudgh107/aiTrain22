@@ -41,6 +41,9 @@ class LineageBotGUI:
         self.log_widgets = {}
         self.main_log_widget = None
 
+        # [▼ 추가할 코드] Show 버튼 객체들을 저장할 딕셔너리
+        self.show_buttons = {}
+
         # [NEW] 탭 위젯(Frame) -> HWND 매핑용 딕셔너리
         self.tab_to_hwnd = {}
 
@@ -135,6 +138,8 @@ class LineageBotGUI:
                 hwnd = win._hWnd
                 is_main = (self.main_window_obj and hwnd == self.main_window_obj._hWnd)
 
+
+
                 # Grid 위치 계산 (행, 열)
                 row_idx = i // ITEMS_PER_ROW
                 col_idx = i % ITEMS_PER_ROW
@@ -152,6 +157,7 @@ class LineageBotGUI:
                 btn_text = f"[{i + 1}] {title_short}"
                 if is_main: btn_text = f"★ {btn_text}"
 
+                is_active_sub = (self.active_sub_hwnd == hwnd)
                 bg_color = "#2196F3" if is_main else "#f0f0f0"
                 fg_color = "white" if is_main else "black"
 
@@ -161,12 +167,27 @@ class LineageBotGUI:
                                 command=lambda h=hwnd: self.set_main_window(h))
                 btn.pack(side="left", fill="both", expand=True, padx=1)
 
-                # [2] Show 버튼 (보조창 띄우기)
-                show_btn = tk.Button(cell_frame, text="Show", font=("Arial", 7), bg="lightgray",
-                                     command=lambda h=hwnd: utils.move_and_show_window(h, sub_x, sub_y, sub_w, sub_h))
+                is_actually_visible = not win.isMinimized
+
+                # 2. 색상 결정 (실제로 보이면 빨강, 아니면 회색)
+                curr_bg = "red" if is_actually_visible else "lightgray"
+                curr_fg = "white" if is_actually_visible else "black"
+
+                # 3. [중요] 만약 실제로 떠 있다면, 봇의 기억(변수)도 업데이트해줌 (동기화)
+                # (단, 메인 윈도우가 아닌 경우에만)
+                if is_actually_visible and not is_main:
+                    self.active_sub_hwnd = hwnd
+
+                # 4. 버튼 생성
+                show_btn = tk.Button(cell_frame, text="Show", font=("Arial", 7),
+                                     bg=curr_bg, fg=curr_fg,
+                                     command=lambda h=hwnd: self.toggle_sub_window(h))
+
                 show_btn.pack(side="right", fill="y", padx=1)
 
-                # --- 우측 탭 생성 (메인은 제외) ---
+                self.show_buttons[hwnd] = show_btn
+
+               # --- 우측 탭 생성 (메인은 제외) ---
                 if not is_main:
                     tab_title = f" {title_short} "
                     aux_tab = tk.Frame(self.notebook, bg="#f0f0f0")
@@ -202,7 +223,17 @@ class LineageBotGUI:
         if target_win is None:
             self.log(f"❌ 윈도우를 찾을 수 없습니다: {hwnd}")
             return
-
+        # ========================================================
+        # [▼ 추가된 부분] 기존 메인 창이 있다면 최소화(내리기)
+        # ========================================================
+        # self.main_window_obj가 존재하고, 그게 지금 선택한 창이 아니라면(즉, 다른 창으로 바꿀 때)
+        if self.main_window_obj and self.main_window_obj._hWnd != hwnd:
+            try:
+                # 기존 메인 창을 최소화합니다.
+                utils.minimize_window(self.main_window_obj._hWnd)
+            except Exception as e:
+                print(f"기존 메인창 정리 실패: {e}")
+        # ========================================================
         # 2. 내부 변수 업데이트
         self.main_hwnd_id = hwnd
         self.main_window_obj = target_win
@@ -265,26 +296,44 @@ class LineageBotGUI:
             # 초기화 중 발생할 수 있는 에러 무시
             pass
 
+    # [NEW] 버튼 클릭 시 호출되는 토글 함수
+    def toggle_sub_window(self, hwnd):
+        if hwnd in self.window_map:
+            # 윈도우 객체를 찾아 activate_sub_window에 넘김
+            self.activate_sub_window(self.window_map[hwnd])
+
+    # [수정] 보조 창 켜기/끄기 및 버튼 색상 변경 로직
     def activate_sub_window(self, win, force_show=False):
-        """보조 창 토글 (force_show=True면 끄지 않고 무조건 켬)"""
         target_hwnd = win._hWnd
 
+        # 1. 메인 창 보호 (메인 창은 보조 화면으로 못 보냄)
         if target_hwnd == self.main_hwnd_id:
             self.log("⚠️ 메인 창은 보조 화면으로 띄울 수 없습니다.")
             return
 
-        # 끄기 (이미 켜져있고, 강제 켜기 모드가 아닐 때)
+        # 2. [끄기 로직] 이미 켜져있는 창을 다시 누른 경우
+        # (force_show가 False일 때만 토글 동작)
         if self.active_sub_hwnd == target_hwnd and not force_show:
-            utils.minimize_window(target_hwnd)
+            utils.minimize_window(target_hwnd)  # 창 내리기
+
+            # 버튼 색상 원래대로(회색) 복구
+            if target_hwnd in self.show_buttons:
+                self.show_buttons[target_hwnd].config(bg="lightgray", fg="black")
+
             self.active_sub_hwnd = None
             self.update_list_style()
             return
 
-        # 켜기
+        # 3. [켜기 로직] 새로운 창 띄우기
         try:
+            # (A) 기존에 켜져 있던 다른 창이 있다면? -> 내리고 회색으로 변경
             if self.active_sub_hwnd and self.active_sub_hwnd != target_hwnd:
-                utils.minimize_window(self.active_sub_hwnd)
+                prev_hwnd = self.active_sub_hwnd
+                utils.minimize_window(prev_hwnd)
+                if prev_hwnd in self.show_buttons:
+                    self.show_buttons[prev_hwnd].config(bg="lightgray", fg="black")
 
+            # (B) 새 창 위치 계산 및 이동
             main_w = getattr(config, 'MAIN_WINDOW_WIDTH', 1280)
             sub_w = getattr(config, 'SUB_WINDOW_WIDTH', 800)
             sub_h = getattr(config, 'SUB_WINDOW_HEIGHT', 600)
@@ -293,15 +342,13 @@ class LineageBotGUI:
             target_y = config.START_Y
 
             utils.move_and_show_window(target_hwnd, target_x, target_y, sub_w, sub_h)
-
             self.active_sub_hwnd = target_hwnd
-            self.update_list_style()
 
-            # 탭도 해당 창의 탭으로 자동 포커스 (버튼 눌렀을 때 탭도 같이 이동하려면 아래 주석 해제)
-            # for tab_id, hwnd in self.tab_to_hwnd.items():
-            #     if hwnd == target_hwnd:
-            #         self.notebook.select(tab_id)
-            #         break
+            # (C) 현재 버튼을 빨간색으로 변경
+            if target_hwnd in self.show_buttons:
+                self.show_buttons[target_hwnd].config(bg="red", fg="white")
+
+            self.update_list_style()
 
         except Exception as e:
             self.log(f"보조창 이동 실패: {e}")
@@ -352,6 +399,11 @@ class LineageBotGUI:
             self.hunter.arduino.send_f7()
         except Exception as e:
             self.log(f"F7 실패: {e}")
+    def test_routine(self):
+        try:
+            self.execute_scheduled_job("OPEN_MAIL", "ALL")
+        except Exception as e:
+            self.log(f"test_routine 실패: {e}")
 
     def log(self, msg):
         timestamp = time.strftime('%H:%M:%S')
@@ -472,9 +524,12 @@ class LineageBotGUI:
 
                 # 2. config.SCHEDULE_LIST를 순회하며 현재 시간과 맞는 게 있는지 확인
                 target_routine = None
+                target_scope = "ALL"  # 기본값
+
                 for item in config.SCHEDULE_LIST:
                     if item["time"] == now_str:
                         target_routine = item["routine"]
+                        target_scope = item.get("target", "ALL")
                         break  # 찾았으면 루프 탈출
 
                 # 3. 맞는 시간이 있으면 실행
@@ -483,11 +538,11 @@ class LineageBotGUI:
                     last_run_time = now_str  # 실행 시간 기록
 
                     # 해당 루틴 이름으로 실행
-                    self.execute_scheduled_job(target_routine)
+                    self.execute_scheduled_job(target_routine, target_scope)
 
             time.sleep(1)
 
-    def execute_scheduled_job(self, routine_name):
+    def execute_scheduled_job(self, routine_name, target_scope="ALL"):
         """메인창 -> 보조창 순서대로 루틴 실행"""
         # [수정] 인자로 routine_name을 받아서 그 루틴을 실행함
 
@@ -500,13 +555,18 @@ class LineageBotGUI:
 
         # 2. 실행 대상 수집 (메인 + 보조창들)
         targets = []
-        if self.main_window_obj:
-            targets.append(self.main_window_obj)
 
-        # 보조창들 추가
-        for hwnd, win in self.window_map.items():
-            if win != self.main_window_obj:
-                targets.append(win)
+        # (1) 메인 포함 여부 확인
+        if target_scope in ["ALL", "MAIN"]:
+            if self.main_window_obj:
+                targets.append(self.main_window_obj)
+
+        # (2) 보조 포함 여부 확인
+        if target_scope in ["ALL", "SUB"]:
+            # window_map에는 모든 창이 들어있으므로 메인이 아닌 것만 골라냄
+            for hwnd, win in self.window_map.items():
+                if win != self.main_window_obj:
+                    targets.append(win)
 
         self.log(f"📋 총 {len(targets)}개의 창에서 '{target_routine}' 작업을 수행합니다.")
 

@@ -145,7 +145,9 @@ class DailyRoutineManager:
     def _check_image_on_screen(self, win_obj, img_filename, timeout=3):
         # (기존 코드와 동일)
         full_path = os.path.join(routine_config.BASE_IMG_PATH, img_filename)
-        if not os.path.exists(full_path): return False, None
+        if not os.path.exists(full_path):
+            print(f"❌ 파일이 없습니다. {full_path}")
+            return False, None
         template = cv2.imread(full_path)
         if template is None: return False, None
 
@@ -155,6 +157,7 @@ class DailyRoutineManager:
             screen = self.hunter.capture_screen(l, t, w, h)
             res = cv2.matchTemplate(screen, template, cv2.TM_CCOEFF_NORMED)
             _, max_val, _, max_loc = cv2.minMaxLoc(res)
+            print(f"🎇 일치률 max_val=: {max_val}")
             if max_val >= 0.8:
                 return True, (l + max_loc[0], t + max_loc[1])
             time.sleep(0.5)

@@ -58,12 +58,11 @@ PLAYER_IGNORE_RADIUS = 60
 SCHEDULE_TIMES = ["09:10", "12:10", "21:10"]
 
 SCHEDULE_LIST = [
-    {"time": "09:10", "routine": "OPEN_MAIL"},   # 9시 10분에는 우편함 열기
-    {"time": "12:10", "routine": "OPEN_MAIL"},  # 12시 10분에는 다른 루틴 실행 (예시)
-    {"time": "21:10", "routine": "OPEN_MAIL"},   # 21시 10분에는 다시 우편함
-    # 필요한 만큼 계속 추가 가능
-    # {"time": "23:00", "routine": "GO_HOME"},
+    {"time": "09:10", "routine": "OPEN_MAIL", "target": "ALL"},   # 9시 10분에는 우편함 열기
+    {"time": "12:10", "routine": "OPEN_MAIL", "target": "ALL"},  # 12시 10분에는 다른 루틴 실행 (예시)
+    {"time": "21:10", "routine": "OPEN_MAIL", "target": "ALL"},   # 21시 10분에는 다시 우편함
+    {"time": "02:00", "routine": "SANG_A_TOP", "target": "SUB"},
+    {"time": "04:40", "routine": "DRAGON_VIL", "target": "SUB"},
 ]
-
 # 스케줄에 실행할 루틴 이름 (routine_config.py에 정의된 이름)
-SCHEDULE_ROUTINE_NAME = "OPEN_MAIL"
+#SCHEDULE_ROUTINE_NAME = "OPEN_MAIL"
