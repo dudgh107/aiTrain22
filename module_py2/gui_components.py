@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import scrolledtext, ttk
 import config
+import threading
+import routine_config  # [★ 추가] 루틴 목록 불러오기 위해 필요
 
 
 class LineageGUIBuilder:
@@ -79,9 +81,47 @@ class LineageGUIBuilder:
                                          font=self.master.font_std, command=self.master.manual_f7)
         self.master.btn_test.pack(fill="x", pady=2)
 
+        # ========================================================
+        # [NEW] 루틴 선택 콤보박스 추가
+        # ========================================================
+        # 1. 구분선
+        tk.Frame(btn_area, height=1, bg="lightgray").pack(fill="x", pady=5)
+
+        # 2. 라벨
+        tk.Label(btn_area, text="[테스트 루틴 선택]", font=("맑은 고딕", 8)).pack(anchor="w")
+
+        # 3. JSON에서 루틴 이름들 가져오기
+        try:
+            routines = routine_config.load_routines_from_json()
+            routine_list = list(routines.keys())
+        except:
+            routine_list = []
+
+        # 4. 콤보박스 생성
+        self.master.routine_combo = ttk.Combobox(btn_area, values=routine_list, state="readonly")
+        if routine_list:
+            self.master.routine_combo.current(0)  # 첫번째 값 기본 선택
+        self.master.routine_combo.pack(fill="x", pady=2)
+
+        # 5. 실행 버튼 (기존 btn_test 재활용하되 변수명 변경)
+        self.master.btn_routine_test = tk.Button(btn_area, text="⚡ 선택 루틴 실행", bg="#17a2b8", fg="white",
+                                                 font=self.master.font_std, command=self.master.test_routine)
+        self.master.btn_routine_test.pack(fill="x", pady=2)
+        # ========================================================
+
+
         self.master.btn_test = tk.Button(btn_area, text="루틴 테스트", bg="orange", fg="white",
                                          font=self.master.font_std, command=self.master.test_routine)
         self.master.btn_test.pack(fill="x", pady=2)
+
+        # ========================================================
+        # [▼ 추가] 루틴 실행 안함 체크박스
+        # ========================================================
+        self.master.disable_routine_var = tk.BooleanVar(value=False)
+        chk_disable = tk.Checkbutton(btn_area, text="🚫 루틴 실행안함",
+                                     variable=self.master.disable_routine_var,
+                                     bg="#f0f0f0", font=("맑은 고딕", 9, "bold"), fg="red")
+        chk_disable.pack(fill="x", pady=5)
 
         # 구분선
         tk.Frame(self.master.control_frame, width=2, bg="lightgray").pack(side="left", fill="y", padx=5, pady=5)
@@ -106,6 +146,14 @@ class LineageGUIBuilder:
 
         self.master.btn_refresh = tk.Button(client_group, text="🔄 목록 새로고침", command=self.master.refresh_window_buttons)
         self.master.btn_refresh.pack(side="top", fill="x", padx=5, pady=2)
+
+        # [2] [NEW] ID 스캔 버튼 (누르면 스레드로 실행)
+        # 람다를 써서 스레드로 실행해야 버튼 누르고 안 멈춤
+        self.master.btn_scan = tk.Button(client_group, text="🕵️ ID 스캔",
+                                         bg="#6f42c1", fg="white",  # 보라색 포인트
+                                         command=lambda: threading.Thread(target=self.master.scan_all_names,
+                                                                          daemon=True).start())
+        self.master.btn_scan.pack(side="left", fill="x", expand=True, padx=1)
 
         # 스크롤바 + 캔버스로 리스트 영역 만들기
         list_canvas = tk.Canvas(client_group, bg="white", height=100)

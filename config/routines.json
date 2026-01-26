@@ -1,0 +1,248 @@
+
+{
+  "OPEN_MAIL": [
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "ENTER" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "cmd", "value": "/vuswl" },
+    { "type": "wait", "value": 1.0 },
+    {
+      "type": "check",
+      "value": "mail_pic.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 350,
+      "y": 563,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 1.0 },
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 1.0 },
+    { "type": "key", "value": "ESC" }
+  ],
+  "SANG_A_TOP": [
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.5 },
+    {
+      "type": "function",
+      "value": "smart_process",
+      "pre_keys": ["CTRL", "q"],
+      "save_shot": true,
+      "find_image": "init.png",
+      "do_click": true,
+      "press_esc": true
+    },
+    {
+      "type": "check",
+      "value": "auto_play_button.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 5,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 1.5 },
+    {
+      "type": "check",
+      "value": "sang_a_top.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 3,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "F1" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "F8" },
+    { "type": "wait", "value": 1.5 },
+    { "type": "key", "value": "ESC" }
+  ],
+  "DRAGON_VIL": [
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.5 },
+    {
+      "type": "function",
+      "value": "smart_process",
+      "pre_keys": ["CTRL", "q"],
+      "save_shot": true,
+      "find_image": "init.png",
+      "do_click": true,
+      "press_esc": true
+    },
+    {
+      "type": "check",
+      "value": "auto_play_button.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 5,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 1.5 },
+    {
+      "type": "check",
+      "value": "drangon_vil.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 3,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 0.5 },
+    {
+      "comment": "[★ 변경됨] running_icon이 있으면 스킵, 없으면 auto_start 클릭",
+      "type": "function",
+      "value": "conditional_click",
+      "skip_if_found": "running_icon.png",
+      "target_image": "auto_start.png",
+      "x": 5,
+      "y": 5
+    },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "F1" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "F8" },
+    { "type": "wait", "value": 1.5 },
+    { "type": "key", "value": "ESC" }
+  ],
+  "MAIN_TELL": [
+    {
+      "type": "check",
+      "value": "playing.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "check",
+      "value": "auto_play_button.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    { "type": "wait", "value": 0.5 },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 5,
+      "from_anchor": true
+    },
+    {
+      "type": "check",
+      "value": "main_tell.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 5,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 0.5 },
+    {
+      "type": "check",
+      "value": "auto_stop.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 5,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "F1" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "F8" },
+    { "type": "wait", "value": 0.5 },
+    { "type": "key", "value": "ESC" }
+  ],
+  "EVENT_3/4": [
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.3 },
+    {
+      "type": "function",
+      "value": "smart_sequence",
+      "desc": "상황에 맞춰 남은 단계부터 순차 실행 (4단계 예시)",
+      "steps": [
+        {
+          "image": "event_step1.png",
+          "x": 10, "y": 10,
+          "desc": "1단계: 이벤트 아이콘"
+        },
+        {
+          "image": "event_step2.png",
+          "x": 10, "y": 10,
+          "desc": "2단계: 목록 탭"
+        },
+        {
+          "image": "event_step3.png",
+          "x": 10, "y": 10,
+          "desc": "3단계: 세부 내용"
+        },
+        {
+          "image": "event_move.png",
+          "x": 100, "y": 100,
+          "desc": "이동"
+        }
+      ]
+    },
+    {
+      "type": "check",
+      "value": "auto_stop.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    {
+      "type": "click",
+      "x": 10,
+      "y": 5,
+      "from_anchor": true
+    }
+  ],
+  "PSS_ON": [
+    {
+      "type": "function",
+      "value": "ensure_state",
+      "desc": "pss_on",
+      "pass_if_found": "pss_on.png",
+      "click_if_found": "pss_off.png",
+      "x": 10,
+      "y": 10
+    }
+  ],
+  "PSS_OFF": [
+    {
+      "type": "function",
+      "value": "ensure_state",
+      "desc": "pss_on",
+      "pass_if_found": "pss_off.png",
+      "click_if_found": "pss_on.png",
+      "x": 10,
+      "y": 10
+    }
+  ]
+}

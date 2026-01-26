@@ -99,7 +99,7 @@ class ImageSaver:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
             filename = f"{timestamp}.jpg"
             cv2.imwrite(os.path.join(config.SAVE_DIR_ORG, filename), clean_frame)
-            cv2.imwrite(os.path.join(config.SAVE_DIR_BOX, f"result_{filename}"), plotted_frame)
+            #cv2.imwrite(os.path.join(config.SAVE_DIR_BOX, f"result_{filename}"), plotted_frame)
             self.last_save_time = current_time
             return True
         except Exception as e:
@@ -160,3 +160,45 @@ class ArduinoController:
     def close(self):
         if self.ser:
             self.ser.close()
+
+    def send_hotkey(self, modifiers, key):
+        """
+        [NEW] 아두이노 하드웨어 단축키 전송 (펌웨어 수정 버전)
+        modifiers: ['ctrl', 'shift', 'alt']
+        key: 'q', 'a' 등 일반 키
+        """
+        try:
+            # 1. 특수키 매핑 (Arduino Keyboard.h 기준)
+            mod_map = {
+                'ctrl': b'\x80',  # Left Ctrl
+                'shift': b'\x81',  # Left Shift
+                'alt': b'\x82',  # Left Alt
+                'gui': b'\x83',  # Windows Key
+            }
+
+            # 아두이노에 보낼 '모두 떼기' 명령어 (위 아두이노 코드와 일치해야 함)
+            CMD_RELEASE_ALL = b'\xED'
+
+            # 2. 특수키들 먼저 전송 -> 아두이노가 press() 상태로 유지함
+            for mod in modifiers:
+                lower_mod = mod.lower()
+                if lower_mod in mod_map:
+                    self.ser.write(mod_map[lower_mod])
+                    time.sleep(0.05)  # 아두이노가 인식할 틈 주기
+
+            # 3. 실제 키 전송 (Ctrl이 눌린 상태에서 q가 입력됨)
+            if key:
+                if key in ARDUINO_KEY_MAP:
+                    self.send_key(key)  # F1, Enter 등
+                else:
+                    self.ser.write(key.encode())  # 일반 문자 q
+
+            # 4. 약간 대기 (캡처 프로그램 인식 시간)
+            time.sleep(0.1)
+
+            # 5. [중요] 모든 키 떼기 신호 전송
+            # 이걸 안 보내면 Ctrl이 계속 눌려있게 됨!
+            self.ser.write(CMD_RELEASE_ALL)
+
+        except Exception as e:
+            print(f"아두이노 단축키 전송 실패: {e}")

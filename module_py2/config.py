@@ -8,12 +8,14 @@ BASE_DIR = os.path.dirname(CURRENT_FILE_PATH)
 WINDOW_TITLE = "Lineage"
 
 # 이미지 및 모델 경로
-TEMPLATE_PATH = os.path.join(BASE_DIR, 'mapImage', 'dungeon', 'oman8.png')
+#TEMPLATE_PATH = os.path.join(BASE_DIR, 'mapImage', 'dungeon', 'oman8.png')
+TEMPLATE_PATH = os.path.join(BASE_DIR, 'mapImage', 'dungeon', 'mine.png') #광산 텔사냥용
 MODEL_PATH = os.path.join(BASE_DIR, 'runs', 'detect', 'lineage_v11_4', 'weights', 'best.pt')
 
 # 사냥 설정
-TARGET_CLASS = ["halpas doll", "reddopel", "dopel"]
-CONF_THRESHOLD = 0.7
+#TARGET_CLASS = ["halpas doll", "reddopel", "dopel"]
+TARGET_CLASS = ["monster"]
+CONF_THRESHOLD = 0.5
 LOCATION_CONFIDENCE = 0.8
 ATTACK_COOLDOWN = 0.1
 
@@ -61,8 +63,30 @@ SCHEDULE_LIST = [
     {"time": "09:10", "routine": "OPEN_MAIL", "target": "ALL"},   # 9시 10분에는 우편함 열기
     {"time": "12:10", "routine": "OPEN_MAIL", "target": "ALL"},  # 12시 10분에는 다른 루틴 실행 (예시)
     {"time": "21:10", "routine": "OPEN_MAIL", "target": "ALL"},   # 21시 10분에는 다시 우편함
-    {"time": "02:00", "routine": "SANG_A_TOP", "target": "SUB"},
-    {"time": "04:40", "routine": "DRAGON_VIL", "target": "SUB"},
+    {"time": "17:00", "routine": "SANG_A_TOP", "target": ["사이술","사이술사","아크환술"]},
+    {"time": "19:40", "routine": "DRAGON_VIL", "target": ["사이술","사이술사","아크환술"]},
 ]
 # 스케줄에 실행할 루틴 이름 (routine_config.py에 정의된 이름)
 #SCHEDULE_ROUTINE_NAME = "OPEN_MAIL"
+
+CHARACTER_MAP = {
+    "너굴잉.png": "너굴잉",
+    "사이술.png": "사이술",
+    "사이술사.png": "사이술사",
+    "설화검.png": "설화검",
+    "아크환술.png": "아크환술",
+    "절라커.png": "절라커"
+}
+
+#1. 전투 중인지 판단할 이미지 (예: 화면 중앙의 칼 표시, 타겟팅 링 등)
+# 이 이미지가 화면 중앙에 있으면 "싸우는 중"으로 판단하고 대기 행동을 안 합니다.
+COMBAT_MARKER_IMG = 'attack.png'
+
+# 2. 순차적으로 클릭할 이미지 10개 (파일명은 실제 가지고 계신 것으로 수정하세요)
+IDLE_SEQUENCE_IMAGES = [
+    "tell002.png", "tell003.png", "tell004.png", "tell005.png", "tell006.png",
+    "tell007.png", "tell007_1.png", "tell007_001.png", "tell008.png", "tell009.png","tell010.png"
+]
+
+# 3. 체크 주기 (초) - 2초마다 실행
+IDLE_CHECK_INTERVAL = 2.0

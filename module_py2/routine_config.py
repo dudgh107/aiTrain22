@@ -1,10 +1,15 @@
 import os
+import json
 
 # 이미지 파일들이 있는 폴더 경로 (미리 설정)
 CURRENT_FILE_PATH = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(CURRENT_FILE_PATH)
 # 이미지 및 모델 경로
 BASE_IMG_PATH = os.path.join(BASE_DIR, 'mapImage', 'anchor')
+
+# JSON 파일 경로 설정
+JSON_FILE_PATH = os.path.join(CURRENT_FILE_PATH, 'routines.json')
+JSON_FILE_PATH = os.path.join(BASE_DIR, 'config', 'routines.json')
 
 # ========================================================
 # [루틴 정의] 여기서 명령 순서를 마음대로 조립하세요!
@@ -16,184 +21,24 @@ BASE_IMG_PATH = os.path.join(BASE_DIR, 'mapImage', 'anchor')
 # 4. "click"  : 특정 좌표(창 기준 상대좌표) 클릭
 # ========================================================
 
-ROUTINES = {
-"OPEN_MAIL": [
+def load_routines_from_json():
+    """
+    JSON 파일에서 루틴 목록을 새로 읽어옵니다.
+    호출할 때마다 파일을 다시 읽으므로, 프로그램 실행 중 수정 사항이 반영됩니다.
+    """
+    if not os.path.exists(JSON_FILE_PATH):
+        print(f"❌ 설정 파일 없음: {JSON_FILE_PATH}")
+        return {}
 
-    {
-        "type": "check",
-        "value": "menu.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    {
-        "type": "click",
-        "x": 20,
-        "y": 20,
-        "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 0.5},
-    {
-        "type": "check",
-        "value": "mail_icon.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    {
-        "type": "click",
-        "x": 20,
-        "y": 20,
-        "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 0.5},
-    {
-        "type": "check",
-        "value": "mail_pic.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    # 2. 앵커 기준 클릭 (이미지 기준 x+50, y+100 위치 클릭)
-    # -> 창이 어디에 있든 팝업창 제목 기준으로 버튼을 누릅니다.
-    {
-        "type": "click",
-        "x": 350,
-        "y": 563,
-        "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 1.5},
-    {"type": "key", "value": "ESC"},
-    {"type": "wait", "value": 1.5},
-    {"type": "key", "value": "ESC"}
-    ],
-"SANG_A_TOP": [
-    # 1. 앵커 이미지 찾기 (찾으면 그 위치를 기억함)
-    {
-        "type": "check",
-        "value": "auto_play_button.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
+    try:
+        # 한글 깨짐 방지를 위해 encoding='utf-8' 필수
+        with open(JSON_FILE_PATH, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data
+    except Exception as e:
+        print(f"❌ JSON 로딩 실패: {e}")
+        return {}
 
-    # 2. 앵커 기준 클릭 (이미지 기준 x+50, y+100 위치 클릭)
-    # -> 창이 어디에 있든 팝업창 제목 기준으로 버튼을 누릅니다.
-    {
-        "type": "click",
-        "x": 10,
-        "y": 5,
-        "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 1.5},
-    # 1. 앵커 이미지 찾기 (찾으면 그 위치를 기억함)
-    {
-        "type": "check",
-        "value": "sang_a_top.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-{
-        "type": "click",
-        "x": 10,
-        "y": 3,
-        "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 1.5},
-    {"type": "key", "value": "F8"}
-    ],
-    "DRAGON_VIL": [
-    # 1. 앵커 이미지 찾기 (찾으면 그 위치를 기억함)
-    {
-        "type": "check",
-        "value": "auto_play_button.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    # 2. 앵커 기준 클릭 (이미지 기준 x+50, y+100 위치 클릭)
-    # -> 창이 어디에 있든 팝업창 제목 기준으로 버튼을 누릅니다.
-    {
-        "type": "click",
-        "x": 10,
-        "y": 5,
-        "from_anchor": True,  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 1.5},
-    # 1. 앵커 이미지 찾기 (찾으면 그 위치를 기억함)
-    {
-        "type": "check",
-        "value": "drangon_vil.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    {
-        "type": "click",
-        "x": 10,
-        "y": 3,
-        "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 1.5},
-    # 1. 앵커 이미지 찾기 (찾으면 그 위치를 기억함)
-    {
-        "type": "check",
-        "value": "auto_start.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    {
-        "type": "click",
-        "x": 5,
-        "y": 5,
-        "from_anchor": True  # [핵심] 앵커 기준으로 클릭해라!
-    }
-    ],
-    "MAIN_TELL": [
-    # 1. 앵커 이미지 찾기 (찾으면 그 위치를 기억함)
-    {
-        "type": "check",
-        "value": "playing.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    {
-        "type": "check",
-        "value": "auto_play_button.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    {"type": "wait", "value": 0.5},
-    {
-        "type": "click",
-        "x": 10,
-        "y": 5,
-        "from_anchor": True,  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {
-        "type": "check",
-        "value": "main_tell.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    # 2. 앵커 기준 클릭 (이미지 기준 x+50, y+100 위치 클릭)
-    # -> 창이 어디에 있든 팝업창 제목 기준으로 버튼을 누릅니다.
-    {
-        "type": "click",
-        "x": 10,
-        "y": 5,
-        "from_anchor": True,  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 0.5},
-    {
-        "type": "check",
-        "value": "auto_stop.png",  # 팝업창의 제목 같은 고정된 이미지
-        "stop_on_fail": True,
-        "fail_action": "ESC"
-    },
-    {
-        "type": "click",
-        "x": 10,
-        "y": 5,
-        "from_anchor": True,  # [핵심] 앵커 기준으로 클릭해라!
-    },
-    {"type": "wait", "value": 0.5},
-    {"type": "key", "value": "F8"},
-    {"type": "wait", "value": 0.5},
-    {"type": "key", "value": "ESC"}
-    ]
-}
+
+# 호환성을 위해 빈 딕셔너리로 초기화 (실제 사용시에는 함수 호출로 대체)
+ROUTINES = {}
