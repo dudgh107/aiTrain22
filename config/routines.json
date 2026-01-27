@@ -223,26 +223,26 @@
       "from_anchor": true
     }
   ],
-  "PSS_ON": [
+  "PSS_HUNT_START": [
     {
       "type": "function",
-      "value": "ensure_state",
-      "desc": "pss_on",
-      "pass_if_found": "pss_on.png",
-      "click_if_found": "pss_off.png",
-      "x": 10,
-      "y": 10
+      "value": "ensure_pss_state",
+      "target_image": "pss_button.png",
+      "desired_state": "ON",
+      "desc": "PSS 켜기 (사냥 시작)",
+      "x": 15,
+      "y": 15
     }
   ],
-  "PSS_OFF": [
+  "PSS_HUNT_STOP": [
     {
       "type": "function",
-      "value": "ensure_state",
-      "desc": "pss_on",
-      "pass_if_found": "pss_off.png",
-      "click_if_found": "pss_on.png",
-      "x": 10,
-      "y": 10
+      "value": "ensure_pss_state",
+      "target_image": "pss_button.png",
+      "desired_state": "OFF",
+      "desc": "PSS 끄기 (사냥 종료)",
+      "x": 15,
+      "y": 15
     }
   ]
 }

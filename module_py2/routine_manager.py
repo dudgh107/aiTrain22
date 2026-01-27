@@ -6,6 +6,7 @@ import win32gui
 import routine_config
 import utils
 import config
+import numpy as np
 
 
 class DailyRoutineManager:
@@ -176,6 +177,8 @@ class DailyRoutineManager:
                     # ▼▼▼▼▼ [여기 추가] 상태 보장 기능 연결 ▼▼▼▼▼
                     elif func_name == "ensure_state":
                         self._action_ensure_state(win_obj, step)
+                    elif func_name == "ensure_pss_state":
+                        self._action_ensure_pss_state(win_obj, step)
 
             print(f"✅ [루틴 완료] {win_obj.title}")
 
@@ -579,16 +582,19 @@ class DailyRoutineManager:
         except Exception as e:
             print(f"      ⚠️ 상태 보장 에러: {e}")
 
+    # ========================================================
+    # [★ 추가됨] PSS 상태 제어 (ON/OFF 통합)
+    # ========================================================
     def _action_ensure_pss_state(self, win_obj, step_data):
         """
         [PSS 상태 제어 - ON/OFF 통합]
-        1. 현재 색상을 분석해 ON(붉은색)인지 OFF(회색)인지 판별
-        2. desired_state ("ON" 또는 "OFF")와 비교
-        3. 서로 다르면 클릭하여 상태 변경
+        1. target_image(PSS 버튼) 위치를 찾습니다.
+        2. 해당 위치의 색상을 분석해 ON(붉은색)인지 OFF(회색)인지 판별합니다.
+        3. desired_state ("ON" 또는 "OFF")와 비교하여, 다르면 클릭합니다.
         """
         try:
             target_img = step_data.get("target_image")
-            # 원하는 상태 가져오기 (기본값은 ON)
+            # 원하는 상태 (ON 또는 OFF, 기본값 ON)
             desired_state = step_data.get("desired_state", "ON").upper()
             desc = step_data.get("desc", f"PSS {desired_state} 전환")
 
@@ -597,33 +603,51 @@ class DailyRoutineManager:
             # 1. 버튼 위치 찾기
             found, pos = self._check_image_on_screen(win_obj, target_img, timeout=2.0)
             if not found:
-                print(f"      ❌ PSS 버튼 위치를 찾을 수 없습니다.")
+                print(f"      ❌ PSS 버튼 위치({target_img})를 찾을 수 없습니다.")
                 return
 
-            # 2. 이미지 잘라내기 (Crop) 및 색상 분석
+            # 2. 이미지 로드 및 분석 영역 설정
             full_path = os.path.join(routine_config.BASE_IMG_PATH, target_img)
             template = cv2.imread(full_path)
             h, w = template.shape[:2]
 
-            l, t, _, _ = win_obj.left, win_obj.top, win_obj.width, win_obj.height
+            # 현재 화면 캡처
+            l, t = win_obj.left, win_obj.top
             screen_img = self.hunter.capture_screen(l, t, win_obj.width, win_obj.height)
 
-            crop_x, crop_y = pos[0], pos[1]
+            # 찾은 위치(pos)는 창 절대좌표이므로, 캡처 이미지 내 상대좌표로 변환해야 함
+            # _check_image_on_screen은 (l+x, t+y)를 반환하므로,
+            # crop_x = pos[0] - l, crop_y = pos[1] - t
+            crop_x = pos[0] - l
+            crop_y = pos[1] - t
+            
+            # 중앙 부분만 색상 분석하기 위해 마진을 줍니다 (테두리 제외)
             margin_w, margin_h = int(w * 0.25), int(h * 0.25)
 
-            roi = screen_img[crop_y + margin_h: crop_y + h - margin_h,
-            crop_x + margin_w: crop_x + w - margin_w]
+            # 안전 장치: 이미지 범위를 벗어나지 않도록
+            y1 = max(0, crop_y + margin_h)
+            y2 = min(screen_img.shape[0], crop_y + h - margin_h)
+            x1 = max(0, crop_x + margin_w)
+            x2 = min(screen_img.shape[1], crop_x + w - margin_w)
 
+            roi = screen_img[y1:y2, x1:x2]
+
+            if roi.size == 0:
+                print("      ⚠️ 분석할 영역이 잘못되었습니다.")
+                return
+
+            # 3. 색상 분석 (BGR 평균)
             avg_color = np.mean(roi, axis=(0, 1))  # [Blue, Green, Red]
             blue, green, red = avg_color[0], avg_color[1], avg_color[2]
 
-            # 3. 현재 상태 판별 (Red가 압도적이면 ON)
+            # 4. 현재 상태 판별 (Red가 Blue, Green보다 유의미하게 높으면 ON)
+            # 기준값 20은 상황에 따라 조정 가능
             is_current_on = (red > blue + 20 and red > green + 20)
             current_status_str = "ON (붉은색)" if is_current_on else "OFF (회색)"
 
             print(f"      📊 현재 상태: {current_status_str} (R={red:.1f}, G={green:.1f}, B={blue:.1f})")
 
-            # 4. 행동 결정 (현재 상태 vs 원하는 상태)
+            # 5. 행동 결정 (현재 상태 vs 원하는 상태)
             should_click = False
 
             if desired_state == "ON":
@@ -640,10 +664,13 @@ class DailyRoutineManager:
                 else:
                     print("      ✅ 이미 꺼져있습니다. (Pass)")
 
-            # 5. 클릭 실행
+            # 6. 클릭 실행
             if should_click:
-                offset_x = step_data.get("x", 0)
-                offset_y = step_data.get("y", 0)
+                # 클릭 오프셋 (기본 중앙)
+                offset_x = step_data.get("x", w // 2)
+                offset_y = step_data.get("y", h // 2)
+                
+                # pos는 화면 절대 좌표
                 utils.click_at(pos[0] + offset_x, pos[1] + offset_y)
                 time.sleep(0.5)
 
