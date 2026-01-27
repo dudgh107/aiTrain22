@@ -578,3 +578,74 @@ class DailyRoutineManager:
 
         except Exception as e:
             print(f"      ⚠️ 상태 보장 에러: {e}")
+
+    def _action_ensure_pss_state(self, win_obj, step_data):
+        """
+        [PSS 상태 제어 - ON/OFF 통합]
+        1. 현재 색상을 분석해 ON(붉은색)인지 OFF(회색)인지 판별
+        2. desired_state ("ON" 또는 "OFF")와 비교
+        3. 서로 다르면 클릭하여 상태 변경
+        """
+        try:
+            target_img = step_data.get("target_image")
+            # 원하는 상태 가져오기 (기본값은 ON)
+            desired_state = step_data.get("desired_state", "ON").upper()
+            desc = step_data.get("desc", f"PSS {desired_state} 전환")
+
+            print(f"      🕹️ [PSS 제어] 목표: {desired_state} | {desc}")
+
+            # 1. 버튼 위치 찾기
+            found, pos = self._check_image_on_screen(win_obj, target_img, timeout=2.0)
+            if not found:
+                print(f"      ❌ PSS 버튼 위치를 찾을 수 없습니다.")
+                return
+
+            # 2. 이미지 잘라내기 (Crop) 및 색상 분석
+            full_path = os.path.join(routine_config.BASE_IMG_PATH, target_img)
+            template = cv2.imread(full_path)
+            h, w = template.shape[:2]
+
+            l, t, _, _ = win_obj.left, win_obj.top, win_obj.width, win_obj.height
+            screen_img = self.hunter.capture_screen(l, t, win_obj.width, win_obj.height)
+
+            crop_x, crop_y = pos[0], pos[1]
+            margin_w, margin_h = int(w * 0.25), int(h * 0.25)
+
+            roi = screen_img[crop_y + margin_h: crop_y + h - margin_h,
+            crop_x + margin_w: crop_x + w - margin_w]
+
+            avg_color = np.mean(roi, axis=(0, 1))  # [Blue, Green, Red]
+            blue, green, red = avg_color[0], avg_color[1], avg_color[2]
+
+            # 3. 현재 상태 판별 (Red가 압도적이면 ON)
+            is_current_on = (red > blue + 20 and red > green + 20)
+            current_status_str = "ON (붉은색)" if is_current_on else "OFF (회색)"
+
+            print(f"      📊 현재 상태: {current_status_str} (R={red:.1f}, G={green:.1f}, B={blue:.1f})")
+
+            # 4. 행동 결정 (현재 상태 vs 원하는 상태)
+            should_click = False
+
+            if desired_state == "ON":
+                if not is_current_on:  # 켜고 싶은데 꺼져있다면 -> 클릭
+                    print("      👉 꺼져있으므로 클릭하여 켭니다.")
+                    should_click = True
+                else:
+                    print("      ✅ 이미 켜져있습니다. (Pass)")
+
+            elif desired_state == "OFF":
+                if is_current_on:  # 끄고 싶은데 켜져있다면 -> 클릭
+                    print("      👉 켜져있으므로 클릭하여 끕니다.")
+                    should_click = True
+                else:
+                    print("      ✅ 이미 꺼져있습니다. (Pass)")
+
+            # 5. 클릭 실행
+            if should_click:
+                offset_x = step_data.get("x", 0)
+                offset_y = step_data.get("y", 0)
+                utils.click_at(pos[0] + offset_x, pos[1] + offset_y)
+                time.sleep(0.5)
+
+        except Exception as e:
+            print(f"      ⚠️ PSS 제어 에러: {e}")
