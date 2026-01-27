@@ -181,8 +181,30 @@
     { "type": "key", "value": "ESC" }
   ],
   "EVENT_3/4": [
+    { "type": "wait", "value": 0.3 },
+    {
+      "type": "function",
+      "value": "ensure_pss_state",
+      "target_image": "auto_start.png",
+      "desired_state": "OFF",
+      "desc": "PSS 끄기 (사냥 종료)",
+      "x": 15,
+      "y": 15
+    },
+    { "type": "wait", "value": 0.3 },
+    { "type": "key", "value": "F8" },
+    { "type": "wait", "value": 0.3 },
     { "type": "key", "value": "ESC" },
     { "type": "wait", "value": 0.3 },
+    {
+      "type": "function",
+      "value": "ensure_pss_state",
+      "target_image": "auto_start.png",
+      "desired_state": "OFF",
+      "desc": "PSS 끄기 (사냥 종료)",
+      "x": 15,
+      "y": 15
+    },
     {
       "type": "function",
       "value": "smart_sequence",
@@ -205,29 +227,59 @@
         },
         {
           "image": "event_move.png",
-          "x": 100, "y": 100,
+          "x": 20, "y": 20,
           "desc": "이동"
         }
       ]
     },
+    { "type": "wait", "value": 0.3 },
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.3},
     {
       "type": "check",
-      "value": "auto_stop.png",
+      "value": "event_tell.png",
       "stop_on_fail": true,
       "fail_action": "ESC"
     },
     {
       "type": "click",
-      "x": 10,
-      "y": 5,
+      "x": 51,
+      "y": 42,
       "from_anchor": true
+    },
+    { "type": "wait", "value": 0.3 },
+    {
+      "type": "check",
+      "value": "event_move.png",
+      "stop_on_fail": true,
+      "fail_action": "ESC"
+    },
+    { "type": "wait", "value": 0.3 },
+    {
+      "type": "click",
+      "x": 51,
+      "y": 42,
+      "from_anchor": true
+    },
+    { "type": "wait", "value": 0.3 },
+    { "type": "key", "value": "ESC" },
+    { "type": "wait", "value": 0.3 },
+    {
+      "type": "function",
+      "value": "ensure_pss_state",
+      "target_image": "auto_start.png",
+      "desired_state": "ON",
+      "desc": "PSS 켜기 (사냥 시작)",
+      "x": 15,
+      "y": 15
     }
+
   ],
   "PSS_HUNT_START": [
     {
       "type": "function",
       "value": "ensure_pss_state",
-      "target_image": "pss_button.png",
+      "target_image": "auto_start.png",
       "desired_state": "ON",
       "desc": "PSS 켜기 (사냥 시작)",
       "x": 15,
@@ -238,7 +290,7 @@
     {
       "type": "function",
       "value": "ensure_pss_state",
-      "target_image": "pss_button.png",
+      "target_image": "auto_start.png",
       "desired_state": "OFF",
       "desc": "PSS 끄기 (사냥 종료)",
       "x": 15,

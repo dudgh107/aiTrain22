@@ -703,4 +703,53 @@ class LineageBotGUI:
 
             time.sleep(1)
 
-    
+    def execute_scheduled_job(self, routine_name, target_scope="ALL"):
+        """메인창 -> 보조창 순서대로 루틴 실행"""
+
+        # 1. 사냥 일시정지
+        self.is_routine_processing = True
+        self.log("⚠️ 루틴 수행을 위해 사냥을 잠시 멈춥니다.")
+
+        # =================================================================
+        # [수정됨] 이제 직접 비교하지 않고, 똑똑한 get_target_windows 함수를 씁니다.
+        # 이 함수가 "ALL", "설화검", ["캐릭1", "캐릭2"] 형식을 다 처리해줍니다.
+        # =================================================================
+        targets = self.get_target_windows(target_scope)
+
+        if not targets:
+            self.log(f"❌ '{target_scope}' 대상을 찾을 수 없어 루틴을 건너뜁니다.")
+            self.is_routine_processing = False
+            return
+
+        self.log(f"📋 총 {len(targets)}개의 창에서 '{routine_name}' 작업을 수행합니다.")
+
+        # 3. 순차 실행
+        for idx, win in enumerate(targets):
+
+            # 체크박스 확인 (중단 기능)
+            if self.disable_routine_var.get():
+                self.log(f"🛑 [전체 중단] '루틴 실행안함' 체크로 인해 작업을 종료합니다.")
+                break
+
+                # 인식된 이름이 있으면 로그에 보여줌
+            char_name = self.recognized_names.get(win._hWnd, win.title)
+            self.log(f"▶ [{idx + 1}/{len(targets)}] '{char_name}' 작업 중...")
+
+            # 루틴 매니저 호출
+            self.routine_manager.run_routine_sync(win, routine_name)
+
+            time.sleep(1.0)  # 창 전환 대기
+
+        # 4. 종료 처리
+        self.log("🎉 루틴 완료! 사냥을 다시 시작합니다.")
+        self.is_routine_processing = False
+
+        # 메인 창 복귀
+        if self.main_window_obj:
+            utils.bring_window_to_front(self.main_window_obj._hWnd)
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = LineageBotGUI(root)
+    root.mainloop()
